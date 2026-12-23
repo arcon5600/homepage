@@ -25,6 +25,14 @@ npm run dev
 - 첫 화면의 `AR-storyboard.mp4`, `cover.jpg`를 각각 `public/media/town.mp4`, `public/media/town.jpg`로 복사합니다. 로딩 중에 보여 줄 `town-start.webp`도 `public/media/`에 복사합니다.
 - 자원순환의 `AR-motion.mp4`, `poster.jpg`는 각각 `public/media/cycle.mp4`, `public/media/cycle.jpg`로 복사합니다. 네 품목의 JPG 파일은 이름을 유지합니다. 영상 편집 시 [장면 선택 버튼](src/home.js)의 재생 시각도 확인합니다.
 
+### 자료실과 견적 문의
+
+- `/admin`에서 품목명과 소개를 수정하고 현장 사진, PDF, 납품 사례를 등록하거나 삭제합니다. 저장 즉시 공개되므로 사진의 위치 정보와 문서의 개인정보를 먼저 확인하세요. JPG, PNG, WebP, PDF는 파일당 1MiB까지 허용합니다.
+- 로컬 설정은 Git에서 제외한 `.dev.vars`에서 관리합니다. 관리자 아이디는 `admin`이며 무작위로 생성한 16자 이상의 `ADMIN_PASSWORD`가 있어야 관리자 화면이 열립니다. 브라우저 기본 인증을 사용하므로 공용 기기에서는 비공개 창으로 접속한 뒤 창을 닫으세요.
+- `INQUIRY_OPERATOR`에 실제 개인정보 수집 주체를 지정하면 온라인 문의도 열립니다. 운영 전에는 안내 문구와 보관 기간을 확인하고 운영용 비밀번호를 별도로 발급합니다. 두 값은 Cloudflare Worker의 비밀 설정에서 관리합니다. 개발용 값을 운영에 복사하지 않습니다.
+- 문의는 D1에 저장되며 별도 알림 없이 관리자 화면에서 확인합니다. 동일 품목·번호·내용의 1분 이내 중복 접수를 차단합니다. 30일이 지난 문의는 목록에서 제외하고 매시 정각에 삭제합니다. 로컬 개발 중에는 예약 작업을 수동으로 실행합니다.
+- 사이트맵 주소는 `https://www.arcon.kr/sitemap.xml`입니다.
+
 ### 배포
 
 `arcon5600/homepage`의 `main`에 푸시하면 Cloudflare Workers Builds에서 `npm test`를 통과한 뒤 `npx wrangler deploy`를 실행합니다. DB 변경이 있으면 [migrations](migrations)에 새 SQL 파일을 추가하고 이전 버전에서도 동작하는지 확인한 뒤, 푸시 전에 해당 계정에서 `npx wrangler d1 migrations apply DB --remote`로 반영합니다.

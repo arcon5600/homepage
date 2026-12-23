@@ -1,8 +1,23 @@
 import { Hono } from "hono";
 import { home } from "./home.js";
 import { guides } from "./products.js";
+import { management, materialQuery, operator } from "./management.js";
 
 const app = new Hono();
+management(app);
+
+app.get("/sitemap.xml", c => {
+  const paths = ["/", ...Object.values(guides).map(g => "/business/" + g.slug)];
+  c.header("Content-Type", "application/xml; charset=utf-8");
+  return c.body(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map(path => `<url><loc>https://www.arcon.kr${path}</loc></url>`).join("")}</urlset>`);
+});
+
+app.get("/guides/:slug", c => {
+  const guide = Object.values(guides).find(g => g.slug === c.req.param("slug"));
+  if (!guide) return c.notFound();
+  c.header("Content-Disposition", 'attachment; filename="AR-' + guide.slug + '.txt"');
+  return c.text(["AR 에이알 · " + guide.heading, guide.text, ...guide.checklist.map(([title, text]) => title + "\n" + text), guide.question + "\n" + guide.answer].join("\n\n"));
+});
 
 // 정적 파일이 Range 요청에도 200으로 오면 브라우저가 선택한 영상 구간을 직접 보낸다.
 app.on("GET", ["/media/town.mp4", "/media/cycle.mp4"], async (c) => {
@@ -46,7 +61,18 @@ app.on("GET", ["/", "/business/:slug"], async (c) => {
   }
   const product = slug && products.find(item => item.guide?.slug === slug);
   if (slug && !product) return c.notFound();
-  return c.html(home(products, product));
+  let files;
+  try {
+    files = (await c.env.DB.prepare(materialQuery).all()).results;
+  } catch (error) {
+    console.error("공개 자료 조회 실패", error);
+    return c.html(home(products, product));
+  }
+  return c.html(home(products, product, files, operator(c.env)));
 });
+
+app.scheduled = async (_, env) => {
+  await env.DB.prepare("DELETE FROM inquiries WHERE created <= datetime('now','-30 days')").run();
+};
 
 export default app;

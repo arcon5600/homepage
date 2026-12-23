@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /quote
+Sitemap: https://www.arcon.kr/sitemap.xml

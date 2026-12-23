@@ -77,7 +77,8 @@ function business(products) {
             <a class="text-link" href="#${item.contact}">${item.link_text} ${icon("down")}</a>
           </article>`) : html`<p>사업 분야를 불러오지 못했습니다. <a class="text-link" href="#contact">전화로 문의하기</a></p>`}
       </div>
-    </section>`;
+      <div class="links"><a class="outline" href="#facilities">생산시설 보기</a>${products.length > 0 && html`<a class="outline" href="#library">제품 자료실</a>`}</div>
+  </section>`;
 }
 
 const cycle = html`
@@ -105,6 +106,60 @@ const cycle = html`
     </div>
   </section>`;
 
+const facilities = html`
+  <section id="facilities" class="wrap facility" aria-labelledby="plant-title">
+    <img src="/media/plant.jpg" loading="lazy" width="640" height="640" alt="골재와 저장 설비를 보여 주는 플랜트 모형">
+    <div>
+      <p class="label">장수 사업장</p>
+      <h2 id="plant-title">생산시설과 공정</h2>
+      <dl>
+        <dt>골재 생산·선별</dt><dd>골재를 용도에 맞는 크기로 나눕니다. 폐아스콘을 파쇄하고 선별한 순환골재도 포장재의 원료로 씁니다.</dd>
+        <dt>아스콘 플랜트</dt><dd>골재와 아스팔트를 섞어 도로 포장재를 만듭니다. 순환아스콘에는 순환골재를 함께 넣습니다.</dd>
+        <dt>레미콘 생산·출하</dt><dd>시멘트와 물, 골재를 현장 규격에 맞게 배합한 뒤 믹서트럭으로 타설 현장까지 운반합니다.</dd>
+      </dl>
+    </div>
+  </section>`;
+
+function library(products, files) {
+  if (!products.length) return "";
+  const photos = files.filter(f => f.kind === "현장 사진");
+  return html`
+    ${photos.length > 0 && html`<section class="wrap gallery" aria-label="현장 사진">
+      ${photos.map(f => html`<figure><img src="/files/${f.id}" loading="lazy" alt="${f.title}"><figcaption>${f.title}</figcaption></figure>`)}
+    </section>`}
+    <section class="wrap library" id="library" aria-labelledby="downloads">
+      <h2 id="downloads">제품 자료실</h2>
+      <p>품목별로 문의 전에 확인할 사항을 내려받을 수 있습니다.</p>
+      ${products.filter(p => p.guide).map(p => {
+        const items = files.filter(f => f.product === p.position);
+        return html`<div class="resource"><h3>${p.title}</h3><div>
+          <a class="text-link" href="/guides/${p.guide.slug}" download>문의 준비 안내 · TXT ${icon("down")}</a>
+          ${items.filter(f => !["현장 사진","납품 사례"].includes(f.kind)).map(f => html`
+            <a class="text-link" href="/files/${f.id}" download>${f.kind} · ${f.title} · PDF ${icon("down")}</a>`)}
+          ${items.filter(f => f.kind === "납품 사례").map(f => html`<p><strong>납품 사례</strong> · ${f.title}</p>`)}
+        </div></div>`;
+      })}
+    </section>`;
+}
+
+function quote(products, product, operator) {
+  return html`<section class="wrap section quote" id="estimate">
+    <div><p class="label">온라인 문의</p><h2>견적 문의</h2>
+      <p class="summary">현장에 필요한 자재나 처리할 폐기물에 대해 알려주세요.</p></div>
+    <form method="post" action="/quote" class="editor">
+      <label>사업 분야<select name="product" required>
+        <option value="">품목을 선택해 주세요</option>
+        ${products.map(p => html`<option value="${p.position}"${p === product ? html` selected` : ""}>${p.title}</option>`)}
+      </select></label>
+      <label>연락처<input type="tel" autocomplete="tel" name="phone" maxlength="13" pattern="0[0-9 \\-]{8,12}" placeholder="010-0000-0000" required></label>
+      <label>문의 내용<textarea name="message" rows="5" maxlength="1000" placeholder="현장 지역, 품목과 규격, 예상 물량, 희망 일정을 적어 주세요." required></textarea></label>
+      <p>${operator}에서는 견적 상담을 위해 연락처와 문의 내용을 수집합니다. 접수 후 30일이 지나면 1시간 이내에 삭제합니다. 동의하지 않으면 온라인 접수가 제한되며 전화로 문의하실 수 있습니다.</p>
+      <label><input type="checkbox" name="consent" value="yes" required> 개인정보 수집 및 이용에 동의합니다.</label>
+      <button class="primary">견적 문의 보내기 ${icon("arrow")}</button>
+    </form>
+  </section>`;
+}
+
 const company = html`
   <section id="about" class="wrap section company" aria-labelledby="intro">
     <div>
@@ -116,6 +171,7 @@ const company = html`
       <p>공사 현장에서 나온 건설폐기물의 중간처리도 맡고 있습니다. 특히 도로에서 걷어낸 폐아스콘은 순환골재로 가공해 새 포장재의 원료로 활용합니다.</p>
     </div>
   </section>
+  ${facilities}
   <section id="location" class="wrap location" aria-labelledby="directions">
     <div>
       <h2 id="directions">${icon("pin")}장수 사업장 오시는 길</h2>
@@ -166,7 +222,7 @@ function detail(item, products) {
     </section>`;
 }
 
-const contact = html`
+const contact = online => html`
   <section class="contact" id="contact" aria-labelledby="inquiry">
     <div class="section wrap">
       <div>
@@ -174,6 +230,7 @@ const contact = html`
         <a class="phone" href="${tel}">${phone} ${icon("out")}</a>
         <button class="copy-phone" id="copy-phone" hidden>${icon("copy")}전화번호 복사</button>
         <span role="status"></span>
+        ${online && html`<a class="outline estimate-link" href="#estimate">온라인 견적 문의 ${icon("down")}</a>`}
       </div>
       <div class="prepare">
         <div id="supply">
@@ -188,7 +245,7 @@ const contact = html`
     </div>
   </section>`;
 
-export function home(products, product) {
+export function home(products, product, files = [], operator = "") {
   const title = product ? product.title + " | AR 에이알" : "AR 에이알 | 건설자재와 자원순환";
   const description = product?.description ?? "전북 장수에서 아스콘·순환아스콘, 레미콘, 골재를 생산하고 공급하는 에이알의 사업 분야와 건설폐기물 처리 문의를 안내합니다.";
   const url = "https://www.arcon.kr/" + (product ? "business/" + product.guide.slug : "");
@@ -205,6 +262,7 @@ export function home(products, product) {
   <meta property="og:description" content="${description}">
   <meta property="og:url" content="${url}">
   <meta property="og:image" content="https://www.arcon.kr/media/${product?.image ?? "town.jpg"}">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"AR 에이알","url":"https://www.arcon.kr/","telephone":"${phone}","address":"${address}"}</script>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preload" href="/fonts/Pretendard-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/site.css">
@@ -215,7 +273,9 @@ export function home(products, product) {
   ${header(product)}
   <main id="main">
     ${product ? detail(product, products) : html`${hero}${business(products)}${cycle}${company}`}
-    ${contact}
+    ${library(product ? [product] : products, product ? files.filter(f => f.product === product.position) : files)}
+    ${contact(Boolean(operator))}
+    ${operator && quote(products, product, operator)}
   </main>
   <footer class="wrap">
     <div><strong>에이알</strong><address>${address}</address></div>
