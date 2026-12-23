@@ -34,7 +34,7 @@ try {
     return route.fulfill({ path: fileURLToPath(files[name]), contentType: "text/javascript" });
   });
   const load = async (size) => {
-    await page.goto("http://ar.localhost/?size=" + size);
+    await page.goto("http://ar.localhost/?size=" + size + (process.argv.includes("--site") ? "&site" : ""));
     await page.waitForFunction(() => typeof window.frame === "function");
   };
   const pixels = async (key) => {

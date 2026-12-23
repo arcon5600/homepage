@@ -6,7 +6,7 @@
     "node": ">=22.19.0"
   },
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "wrangler dev --infer-origin-from-routes=false",
     "build": "wrangler deploy --dry-run",
     "test": "node --test",
     "deploy": "wrangler deploy",

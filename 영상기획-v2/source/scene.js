@@ -1,5 +1,6 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+const site = new URLSearchParams(location.search).has("site");
 const size = Number(new URLSearchParams(location.search).get("size") || 1000);
 const render = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
 render.setSize(size, (size * 9) / 16);
@@ -174,7 +175,7 @@ function silo(x, z, height, r, marked) {
   for (let y of [1.37, 2.1, height - 0.065, height]) {
     cyl(p, steel, 0, y, 0, r + 0.027, 0.044, 64);
   }
-  if (marked) {
+  if (marked && !site) {
     let g = new T.CylinderGeometry(r + 0.012, r + 0.012, r * 1.64, 48, 1, true, -0.86, 1.72);
     let logo = mesh(p, g, markMat, 0, height - 1.97, 0);
     logo.castShadow = false;
@@ -346,7 +347,7 @@ function truck(mixer) {
     box(p, blue, -1.248, 0.52, 0, 0.351, 0.079, 0.192).rotation.z = 0.4;
     for (let x of [-1.12, -0.94]) pin(p, steel, [x, 0.35, 0.308], [x, 1.225, 0.308], 0.013);
     for (let y = 0.47; y < 1.23; y += 0.105) pin(p, steel, [-1.12, y, 0.308], [-0.94, y, 0.308], 0.012);
-    label(p, 0.82, 0.55, 0.362, 0.32);
+    if (!site) label(p, 0.82, 0.55, 0.362, 0.32);
   } else {
     box(p, navy, -0.368, 0.52, 0, 1.527, 0.174, 0.69);
     box(p, steel, -0.37, 0.72, 0, 1.57, 0.41, 0.729, 0.023);
@@ -505,6 +506,7 @@ const decal = mesh(
 );
 decal.rotation.x = -pi / 2;
 decal.castShadow = false;
+decal.visible = !site;
 badge.rotation.y = pi / 4;
 objects.push((t) => {
   badge.position.y = 1.01 * (1 - ramp(t, 0, 0.42)) - 0.1 * pulse(t, 0.28, 0.4, 0.4, 0.5);
@@ -735,15 +737,53 @@ function view(t) {
   camera.updateMatrixWorld();
 }
 
+// 홈페이지에서는 완성된 마을을 카메라가 천천히 돌며 보여 준다.
+function car(x, direction, paint) {
+  const body = group(tiles, x, 0.16, 0);
+  body.rotation.y = direction === 1 ? 0 : pi;
+  shadow(body, 0, 0.01, 0, 1.35, 2);
+  box(body, paint, 0, 0.22, 0, 0.58, 0.25, 1.13, 0.07);
+  box(body, glass, 0, 0.39, -0.04, 0.5, 0.22, 0.69, 0.09);
+  box(body, paint, 0, 0.5, -0.04, 0.45, 0.05, 0.5, 0.04);
+  for (const side of [-1, 1]) {
+    box(body, white, side * 0.17, 0.24, 0.56, 0.13, 0.07, 0.02);
+    for (const axle of [-0.34, 0.34])
+      cyl(body, black, side * 0.278, 0.105, axle, 0.105, 0.07, 16).rotation.z = pi / 2;
+  }
+  return (z) => {
+    body.position.z = z;
+    body.scale.setScalar(1 - ramp(Math.abs(z), 6.64, 7.42));
+  };
+}
+const traffic = site && [car(-5.93, 1, orange), car(-5.07, -1, blue)];
+function siteView(t) {
+  const progress = ramp(t, 0, 9.9);
+  const angle = 1.13 - 0.39 * progress;
+  const tilt = 0.48 + 0.13 * progress;
+  camera.position.set(36 * sin(angle) * cos(tilt), 1.22 + 36 * sin(tilt), 36 * cos(angle) * cos(tilt));
+  camera.lookAt(0, 1.22, 0);
+  const h = 14.9 + 0.9 * progress;
+  Object.assign(camera, { left: -h * 8 / 9, right: h * 8 / 9, bottom: -h / 2, top: h / 2 });
+  camera.updateProjectionMatrix();
+  const asphaltTrip = 3.78 * ramp(t, 0.4, 5.4);
+  const concreteTrip = 3.22 * ramp(t, 2.4, 7.6);
+  dump(-0.27 - asphaltTrip, 3, pi, asphaltTrip, 1);
+  mixer(3, 1.58 - concreteTrip, pi / 2, concreteTrip, 1);
+  traffic[0](-5.8 + 12.1 * progress);
+  traffic[1](5.6 - 10.2 * progress);
+}
+
 window.frame = (t) => {
-  objects.forEach((f) => f(t));
-  paints.forEach((f) => f(t));
-  view(t);
+  const time = site ? 10 + t : t;
+  objects.forEach((f) => f(time));
+  paints.forEach((f) => f(time));
+  if (site) siteView(t);
+  else view(t);
   render.render(scene, camera);
-  ctx.fillStyle = bg;
+  ctx.fillStyle = site ? "#fff" : bg;
   ctx.fillRect(0, 0, 1600, 900);
   ctx.drawImage(render.domElement, 0, 0, 1600, 900);
-  drawLabels(t);
+  if (!site) drawLabels(t);
   return canvas.toDataURL("image/jpeg", 0.974);
 };
 function screenPos(x, y, z) {

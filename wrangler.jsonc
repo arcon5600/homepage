@@ -7,11 +7,11 @@
   "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "www.arcon.kr", "custom_domain": true }],
-  "build": {
-    "command": "node scripts/assets.js",
-    "watch_dir": ["src", "media", "영상기획-v2", "style.css"]
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/media/town.mp4", "/media/cycle.mp4"]
   },
-  "assets": { "directory": "./dist" },
   "d1_databases": [
     {
       "binding": "DB",

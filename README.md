@@ -2,7 +2,7 @@
 
 ## 운영 홈페이지
 
-[www.arcon.kr](https://www.arcon.kr/)은 [2차 시안](landing-v2.html)을 바탕으로 만든 Hono 앱입니다. Cloudflare Worker `arcon-homepage`가 [화면](src/home.js)을 렌더링하고 D1의 `products` 테이블에서 사업 분야를 읽습니다. [공개 파일 목록](scripts/assets.js)에 포함된 이미지·영상·CSS·JS만 정적 자산으로 올립니다.
+[www.arcon.kr](https://www.arcon.kr/)은 [2차 시안](landing-v2.html)을 바탕으로 만든 Hono 앱입니다. Cloudflare Worker `arcon-homepage`가 [화면](src/home.js)을 렌더링하고 D1의 `products` 테이블에서 사업 분야를 읽습니다. [품목별 안내](src/products.js)는 D1의 `position`으로 연결합니다. [public](public) 안에 있는 파일만 정적 자산으로 배포합니다.
 
 ### 로컬 실행
 
@@ -15,6 +15,13 @@ npm run dev
 ```
 
 터미널에 표시된 로컬 주소에서 확인합니다. `npm test`로 DB와 페이지 동작을 검사하고 `npm run build`로 업로드 없이 배포 패키지를 확인합니다.
+
+### 홈페이지 영상
+
+[첫 화면](영상기획-v2/source/render.mjs)과 [자원순환](motion-src/render.mjs) 렌더러는 각각 작업용 사본에서 `node render.mjs --site`로 실행하면 영상 안의 로고를 뺀 결과물을 출력합니다. Chrome과 FFmpeg, three@0.179.1, playwright@1.62.1이 필요합니다.
+
+- 첫 화면의 `AR-storyboard.mp4`, `cover.jpg`를 각각 `public/media/town.mp4`, `public/media/town.jpg`로 복사합니다.
+- 자원순환의 `AR-motion.mp4`, `poster.jpg`는 각각 `public/media/cycle.mp4`, `public/media/cycle.jpg`로 복사합니다. 네 품목의 JPG 파일은 이름을 유지합니다. 영상 편집 시 [장면 선택 버튼](src/home.js)의 재생 시각도 확인합니다.
 
 ### 배포
 

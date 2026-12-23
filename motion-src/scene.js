@@ -1,5 +1,6 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+const site = new URLSearchParams(location.search).has("site");
 const size = Number(new URLSearchParams(location.search).get("size") || 1000);
 const render = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
 render.setSize(size, size);
@@ -256,7 +257,7 @@ function silo(x, z, height, r, marked) {
   for (let y of [1.37, 2.1, height - 0.065, height]) {
     cyl(p, steel, 0, y, 0, r + 0.027, 0.044, 64);
   }
-  if (marked) {
+  if (marked && !site) {
     let g = new T.CylinderGeometry(r + 0.012, r + 0.012, r * 1.64, 48, 1, true, -0.86, 1.72);
     let logo = mesh(p, g, markMat, 0, height - 1.88, 0);
     logo.castShadow = false;
@@ -428,7 +429,7 @@ function truck(mixer) {
     box(p, blue, -1.248, 0.52, 0, 0.351, 0.079, 0.192).rotation.z = 0.4;
     for (let x of [-1.12, -0.94]) pin(p, steel, [x, 0.35, 0.308], [x, 1.225, 0.308], 0.013);
     for (let y = 0.47; y < 1.23; y += 0.105) pin(p, steel, [-1.12, y, 0.308], [-0.94, y, 0.308], 0.012);
-    label(p, 0.82, 0.55, 0.362, 0.32);
+    if (!site) label(p, 0.82, 0.55, 0.362, 0.32);
   } else {
     box(p, navy, -0.368, 0.52, 0, 1.527, 0.174, 0.69);
     box(p, steel, -0.37, 0.72, 0, 1.57, 0.41, 0.729, 0.023);
