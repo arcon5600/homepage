@@ -1,6 +1,26 @@
 # AR 회사 소개 홈페이지
 
-## 현재 상태
+## 운영 홈페이지
+
+[www.arcon.kr](https://www.arcon.kr/)은 [2차 시안](landing-v2.html)을 바탕으로 만든 Hono 앱입니다. Cloudflare Worker `arcon-homepage`가 [화면](src/home.js)을 렌더링하고 D1의 `products` 테이블에서 사업 분야를 읽습니다. [공개 파일 목록](scripts/assets.js)에 포함된 이미지·영상·CSS·JS만 정적 자산으로 올립니다.
+
+### 로컬 실행
+
+Node.js 버전은 [.node-version](.node-version)에 맞춥니다.
+
+```sh
+npm ci
+npm run db:local
+npm run dev
+```
+
+터미널에 표시된 로컬 주소에서 확인합니다. `npm test`로 DB와 페이지 동작을 검사하고 `npm run build`로 업로드 없이 배포 패키지를 확인합니다.
+
+### 배포
+
+`arcon5600/homepage`의 `main`에 푸시하면 Cloudflare Workers Builds에서 `npm test`를 통과한 뒤 `npx wrangler deploy`를 실행합니다. DB 변경이 있으면 [migrations](migrations)에 새 SQL 파일을 추가하고 이전 버전에서도 동작하는지 확인한 뒤, 푸시 전에 해당 계정에서 `npx wrangler d1 migrations apply DB --remote`로 반영합니다.
+
+## 기존 HTML 시안
 
 [2차 랜딩페이지](landing-v2.html)에서 10초 브랜드 영상을 볼 수 있습니다. 저장소를 내려받아 폴더 구조를 유지한 채 브라우저로 `landing-v2.html`을 열면 됩니다.
 
