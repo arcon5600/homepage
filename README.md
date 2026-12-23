@@ -18,9 +18,11 @@ npm run dev
 
 ### 홈페이지 영상
 
+첫 화면에서는 타일 위에 플랜트와 도로, 건물이 차례로 조립됩니다. 첫 화면과 자원순환 영상은 화면에 보이는 동안 무음으로 반복 재생합니다. 사용자가 직접 일시정지하면 다시 재생을 누를 때까지 멈춰 있습니다.
+
 [첫 화면](영상기획-v2/source/render.mjs)과 [자원순환](motion-src/render.mjs) 렌더러는 각각 작업용 사본에서 `node render.mjs --site`로 실행하면 영상 안의 로고를 뺀 결과물을 출력합니다. Chrome과 FFmpeg, three@0.179.1, playwright@1.62.1이 필요합니다.
 
-- 첫 화면의 `AR-storyboard.mp4`, `cover.jpg`를 각각 `public/media/town.mp4`, `public/media/town.jpg`로 복사합니다.
+- 첫 화면의 `AR-storyboard.mp4`, `cover.jpg`를 각각 `public/media/town.mp4`, `public/media/town.jpg`로 복사합니다. 로딩 중에 보여 줄 `town-start.webp`도 `public/media/`에 복사합니다.
 - 자원순환의 `AR-motion.mp4`, `poster.jpg`는 각각 `public/media/cycle.mp4`, `public/media/cycle.jpg`로 복사합니다. 네 품목의 JPG 파일은 이름을 유지합니다. 영상 편집 시 [장면 선택 버튼](src/home.js)의 재생 시각도 확인합니다.
 
 ### 배포

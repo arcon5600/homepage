@@ -412,8 +412,11 @@ function growth(p, at, duration = 0.46, mode = "grow", bounce = 0.09) {
     if (mode === "grow") p.scale.copy(scale).multiplyScalar(k);
     if (mode === "rise") p.scale.y = scale.y * k;
     if (mode === "flip") {
-      p.scale.copy(scale).multiplyScalar(ease(f * 1.55));
-      p.rotation.x = rot.x + pi * 0.5 * (1 - ease(f));
+      p.scale.copy(scale).multiplyScalar(ease(f * (site ? 3.8 : 1.55)));
+      const angle = pi * 0.5 * (1 - ease(f));
+      if (!site) p.rotation.x = rot.x + angle;
+      else if (Math.abs(pos.x) > Math.abs(pos.z)) p.rotation.z = Math.sign(pos.x) * angle;
+      else p.rotation.x = -Math.sign(pos.z) * angle;
       p.position.y = pos.y + 1.1 * (1 - k);
     }
     if (mode === "land") {
@@ -442,7 +445,7 @@ box(base, color(0xb2bce7), 0, -0.25, 0, 14.94, 0.11, 14.94, 0.05);
 growth(base, 1.05, 0.8, "grow", 0);
 const ground = shadow(world, 0, 0.005, 0, 28, 28, 0.33);
 growth(ground, 0.4, 1.7, "grow", 0);
-const axis = group(world, 0, 0.78, 0);
+const axis = group(scene, 0, 0.78, 0);
 for (let i = -10; i <= 10; i++)
   for (let j = 0; j < 2; j++) {
     let line = box(
@@ -459,15 +462,32 @@ for (let i = -10; i <= 10; i++)
     line.receiveShadow = false;
   }
 objects.push((t) => {
+  if (site && t > 9) t = 2 * (10 - t);
   axis.visible = t < 2;
   axis.scale.setScalar(0.36 + 0.64 * ramp(t, 0, 1.34));
   for (const o of axis.children) o.material.opacity = 0.7 * (1 - ramp(t, 1.3, 2));
 });
+// 반복할 때 마을이 작아진 자리에 처음의 아홉 타일이 다시 떠오른다.
+const core = group(scene, 0, 1, 0);
+function centerTile(x, z) {
+  const tile = box(core, x || z ? navy : blue, x, -0.107, z, 0.966, 0.218, 0.966, 0.056);
+  const delay = 0.045 * (x + z + 2);
+  objects.push((t) => {
+    const lift = 1 - ramp(t, delay, delay + 0.29) + ramp(t, 9.56 + delay, 10);
+    const spread = 1 + 0.24 * lift;
+    tile.position.set(x * spread, -0.107 + (1.02 - delay * 2) * lift, z * spread);
+    tile.rotation.x = -z * 0.35 * lift;
+    tile.rotation.z = x * 0.35 * lift;
+  });
+}
 for (let x = -7; x <= 7; x++)
   for (let z = -7; z <= 7; z++) {
     let n = Math.max(Math.abs(x), Math.abs(z)),
       r = Math.hypot(x, z);
-    if (n < 2) continue;
+    if (n < 2) {
+      if (site) centerTile(x, z);
+      continue;
+    }
     let access = (z === 3 && x >= -6 && x <= 3) || (x === 3 && z >= -6 && z <= 3);
     const roadside = x === -6 || x === -5;
     let lawn =
@@ -476,8 +496,11 @@ for (let x = -7; x <= 7; x++)
     if (z === 6 && x >= -3) tint = 0x61bdf3;
     if (roadside) tint = 0xa8b1d3;
     if (access) tint = roadTone;
-    const material = dye(tint, access ? 2.8 : 5.58 + 0.08 * r, tint === roadTone ? 0xaaa9c2 : tileIvory);
-    const tile = box(tiles, material, x, -0.107, z, 0.974, 0.218, 0.974, 0.056);
+    const blank = site ? 0xd5ddf7 : tileIvory;
+    const roadStart = site ? 2.64 + 0.09 * Math.abs(Math.min(x, z)) : 2.8;
+    const material = dye(tint, access ? roadStart : 5.58 + 0.08 * r, access ? 0xaaa9c2 : blank);
+    const side = site ? 0.95 : 0.974;
+    const tile = box(tiles, material, x, -0.107, z, side, 0.218, side, 0.056);
     const start = 0.39 + (n - 2) * 0.145 + 0.042 * rand();
     growth(tile, start, 0.52, "flip", 0.033);
     if (access && x !== 3 && x % 2 === 0) growth(box(tiles, white, x, 0.009, z, 0.41, 0.015, 0.04), 3, 0.2);
@@ -506,7 +529,7 @@ const decal = mesh(
 );
 decal.rotation.x = -pi / 2;
 decal.castShadow = false;
-decal.visible = !site;
+badge.visible = !site;
 badge.rotation.y = pi / 4;
 objects.push((t) => {
   badge.position.y = 1.01 * (1 - ramp(t, 0, 0.42)) - 0.1 * pulse(t, 0.28, 0.4, 0.4, 0.5);
@@ -530,7 +553,7 @@ for (let k = 0; k < factoryParts.length; k++) {
     growth(child, 2.04, 0.53, "grow", 0.02);
     continue;
   }
-  growth(child, start, k < 3 ? 0.38 : 0.64, k === 0 || k === 1 ? "grow" : "rise", 0.035);
+  growth(child, start, k < 3 ? 0.38 : 0.64, k < 2 || (site && k === 2) ? "grow" : "rise", 0.035);
 }
 const storage = group(tiles, -3.77, 0.02, 0.17);
 for (let i = -1; i <= 1; i++) {
@@ -653,8 +676,8 @@ function building(x, z, breadth, depth, floors, start, tint, bare) {
 building(5.22, -4.48, 2.35, 2.65, 4, 5.22, 0xe9f2ff, true);
 building(5.68, 1.75, 1.72, 1.63, 2, 5.68, 0xffbd8e, false);
 building(5.76, -1.39, 1.58, 1.36, 1, 5.95, 0xf4f2ff, false);
-building(1.45, -5.09, 1.86, 2.13, 4, 5.78, 0xbbd7fb, false);
-building(-0.99, -5.03, 2.31, 1.95, 2, 5.6, 0xf6eee1, false);
+building(1.45, -5.09, 1.86, 2.13, 4, site ? 4.27 : 5.78, 0xbbd7fb, site);
+building(-0.99, -5.03, 2.31, 1.95, 2, site ? 3.73 : 5.6, 0xf6eee1, site);
 function pine(x, z, h, start, conic = false) {
   const tree = group(tiles, x, 0.009, z);
   tree.scale.setScalar(h);
@@ -737,7 +760,6 @@ function view(t) {
   camera.updateMatrixWorld();
 }
 
-// 홈페이지에서는 완성된 마을을 카메라가 천천히 돌며 보여 준다.
 function car(x, direction, paint) {
   const body = group(tiles, x, 0.16, 0);
   body.rotation.y = direction === 1 ? 0 : pi;
@@ -757,26 +779,23 @@ function car(x, direction, paint) {
 }
 const traffic = site && [car(-5.93, 1, orange), car(-5.07, -1, blue)];
 function siteView(t) {
-  const progress = ramp(t, 0, 9.9);
-  const angle = 1.13 - 0.39 * progress;
-  const tilt = 0.48 + 0.13 * progress;
-  camera.position.set(36 * sin(angle) * cos(tilt), 1.22 + 36 * sin(tilt), 36 * cos(angle) * cos(tilt));
-  camera.lookAt(0, 1.22, 0);
-  const h = 14.9 + 0.9 * progress;
+  const wide = ramp(t, 0.14, 1.55) - ramp(t, 9.27, 10);
+  const h = 6.1 + 9.7 * wide;
+  const y = 1.62 - 0.4 * wide;
+  camera.position.set(21, y + 20, 21);
+  camera.lookAt(0, y, 0);
   Object.assign(camera, { left: -h * 8 / 9, right: h * 8 / 9, bottom: -h / 2, top: h / 2 });
   camera.updateProjectionMatrix();
-  const asphaltTrip = 3.78 * ramp(t, 0.4, 5.4);
-  const concreteTrip = 3.22 * ramp(t, 2.4, 7.6);
-  dump(-0.27 - asphaltTrip, 3, pi, asphaltTrip, 1);
-  mixer(3, 1.58 - concreteTrip, pi / 2, concreteTrip, 1);
-  traffic[0](-5.8 + 12.1 * progress);
-  traffic[1](5.6 - 10.2 * progress);
+  world.scale.setScalar(1 - ramp(t, 9, 9.64));
+  world.visible = t < 9.64;
+  core.scale.setScalar(1 - ramp(t, 8.9, 9) + ramp(t, 9.38, 9.64));
+  traffic[0](-7.5 + 4.55 * (t - 6.15));
+  traffic[1](7.5 - 4.7 * (t - 6.64));
 }
 
 window.frame = (t) => {
-  const time = site ? 10 + t : t;
-  objects.forEach((f) => f(time));
-  paints.forEach((f) => f(time));
+  objects.forEach((f) => f(t));
+  paints.forEach((f) => f(t));
   if (site) siteView(t);
   else view(t);
   render.render(scene, camera);

@@ -53,7 +53,7 @@ const hero = html`
         <a class="primary" href="#business">사업 분야 보기 ${icon("down")}</a>
       </div>
       <div class="town">
-        <video id="film" muted playsinline preload="none" poster="/media/town.jpg" width="1600" height="900" aria-label="플랜트에서 도로와 건물로 자재를 운반하는 트럭을 보여주는 10초 모형 영상"></video>
+        <video id="film" autoplay muted loop playsinline src="/media/town.mp4" poster="/media/town-start.webp" width="1600" height="900" aria-label="타일 위에 플랜트가 조립되고 트럭이 자재를 운반하며 도로와 건물이 완성되는 10초 모형 영상"></video>
       </div>
       <div class="player" hidden>
         <button id="start" aria-label="영상 재생">${icon("play")}</button>
@@ -94,7 +94,7 @@ const cycle = html`
         <a class="text-link" href="#waste">건설폐기물 처리 문의 ${icon("down")}</a>
       </div>
       <div class="reel">
-        <video id="recycling" width="960" height="960" muted playsinline controls preload="none" poster="/media/cycle.jpg" src="/media/cycle.mp4" aria-label="폐아스콘이 새 포장재가 되는 과정을 보여주는 20초 무음 모형 영상"></video>
+        <video id="recycling" width="960" height="960" muted loop playsinline controls preload="none" poster="/media/cycle.jpg" src="/media/cycle.mp4" aria-label="폐아스콘이 새 포장재가 되는 과정을 보여주는 20초 무음 모형 영상"></video>
         <div class="chapters" role="group" aria-label="자원순환 영상 장면 선택" hidden>
           <button data-time="0">수거</button>
           <button data-time="3.3">파쇄·선별</button>

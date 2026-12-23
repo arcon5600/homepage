@@ -1,6 +1,5 @@
 const film = document.querySelector("#film");
 const recycling = document.querySelector("#recycling");
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
 function showIcon(button, icon, label) {
   button.querySelector("use").setAttribute("href", "#" + icon);
@@ -22,7 +21,6 @@ if (film) {
   }
 
   function play() {
-    if (!film.hasAttribute("src")) film.src = "/media/town.mp4";
     film.play().catch(reflect);
   }
 
@@ -43,28 +41,28 @@ if (film) {
   film.onerror = () => {
     player.hidden = true;
     const poster = new Image();
-    poster.src = film.poster;
+    poster.src = "/media/town.jpg";
     poster.alt = film.getAttribute("aria-label");
     film.replaceWith(poster);
   };
   player.hidden = false;
   reflect();
+  if (film.error) film.onerror();
 
   const chapters = document.querySelector(".chapters");
   const notice = document.querySelector(".reel [role=status]");
   const buttons = [...chapters.querySelectorAll("button")];
   chapters.hidden = false;
-  for (const button of buttons) {
-    button.onclick = async () => {
-      notice.textContent = "";
-      try {
-        await recycling.play();
-        recycling.currentTime = Number(button.dataset.time);
-      } catch (error) {
-        if (!recycling.error && error.name !== "AbortError") notice.textContent = "영상의 재생 버튼을 눌러 주세요.";
-      }
-    };
+  async function playRecycling(time) {
+    notice.textContent = "";
+    try {
+      await recycling.play();
+      if (time !== undefined) recycling.currentTime = time;
+    } catch (error) {
+      if (!recycling.error && error.name !== "AbortError") notice.textContent = "영상의 재생 버튼을 눌러 주세요.";
+    }
   }
+  for (const button of buttons) button.onclick = () => playRecycling(Number(button.dataset.time));
   recycling.ontimeupdate = () => {
     const active = buttons.findLast(button => recycling.currentTime >= Number(button.dataset.time));
     for (const button of buttons) {
@@ -77,19 +75,29 @@ if (film) {
     notice.textContent = "영상을 불러오지 못했습니다. 위의 단계별 설명을 참고해 주세요.";
   };
 
-  const observer = new IntersectionObserver(entries => {
-    for (const entry of entries) if (!entry.isIntersecting) entry.target.pause();
-  });
-  observer.observe(film);
-  observer.observe(recycling);
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) {
-      film.pause();
-      recycling.pause();
+  const header = document.querySelector("header");
+  const topInset = getComputedStyle(header).position === "sticky" ? header.offsetHeight : 0;
+  for (const video of [film, recycling]) {
+    let inView = false;
+    let pausedByUser = false;
+    function syncPlayback() {
+      if (!inView || document.hidden) video.pause();
+      else if (video.paused && !video.error && !pausedByUser) {
+        if (video === film) play();
+        else playRecycling();
+      }
     }
-  });
-  reduced.onchange = () => { if (reduced.matches) film.pause(); };
-  if (!reduced.matches && !navigator.connection?.saveData && !location.hash) play();
+    video.addEventListener("pause", () => {
+      if (inView && !document.hidden && video.paused) pausedByUser = true;
+    });
+    video.addEventListener("play", () => { pausedByUser = false; });
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      syncPlayback();
+    }, { rootMargin: `-${topInset}px 0px 0px` });
+    observer.observe(video);
+    document.addEventListener("visibilitychange", syncPlayback);
+  }
 
   const menu = document.querySelectorAll(".bar nav a");
   const sections = [...menu].map(link => document.querySelector(link.hash));

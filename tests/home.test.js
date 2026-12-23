@@ -48,6 +48,20 @@ test("메뉴와 각 사업 분야의 상세 안내, 문의 대상이 연결된�
   assert.equal((await app.request("/business/missing", {}, { DB })).status, 404);
 });
 
+test("첫 화면 영상은 자동 재생하고 두 영상 모두 무음으로 반복한다", async (t) => {
+  const { DB } = database(t);
+  const home = await (await app.request("/", {}, { DB })).text();
+  const [film, recycling] = home.match(/<video\b[^>]*>/g);
+  assert.match(film, /\bautoplay\b/);
+  assert.match(film, /src="\/media\/town\.mp4"/);
+  assert.match(recycling, /\bcontrols\b/);
+  for (const video of [film, recycling]) {
+    assert.match(video, /\bmuted\b/);
+    assert.match(video, /\bplaysinline\b/);
+    assert.match(video, /\bloop\b/);
+  }
+});
+
 test("영상 탐색 시 정적 파일의 전체 응답을 요청한 바이트 범위로 제한한다", async () => {
   const ASSETS = { fetch: () => new Response("0123456789", { headers: { ETag: '"sample"' } }) };
   const video = headers => app.request("/media/cycle.mp4", { headers }, { ASSETS });

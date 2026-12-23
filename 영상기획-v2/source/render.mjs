@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const out = mkdtempSync(join(tmpdir(), "ar-media-"));
+const site = process.argv.includes("--site");
 const three = import.meta.resolve("three");
 const files = {
   "/three.module.js": three,
@@ -32,15 +33,23 @@ try {
     return route.fulfill({ path: fileURLToPath(files[name]), contentType: "text/javascript" });
   });
   const load = async (size) => {
-    await page.goto("http://ar.localhost/?size=" + size + (process.argv.includes("--site") ? "&site" : ""));
+    await page.goto("http://ar.localhost/?size=" + size + (site ? "&site" : ""));
     await page.waitForFunction(() => typeof window.frame === "function");
   };
   const pixels = async (key) => {
     const data = await page.evaluate((k) => window.frame(k), key);
     return Buffer.from(data.split(",")[1], "base64");
   };
+  const saveWebp = async (name, time) => {
+    const data = await page.evaluate((t) => {
+      window.frame(t);
+      return document.querySelector("canvas").toDataURL("image/webp", 0.89);
+    }, time);
+    writeFileSync(join(out, name), Buffer.from(data.split(",")[1], "base64"));
+  };
   await load(1600);
-  writeFileSync(join(out, "cover.jpg"), await pixels(9.75));
+  writeFileSync(join(out, "cover.jpg"), await pixels(site ? 8.35 : 9.75));
+  if (site) await saveWebp("town-start.webp", 0);
   const { soundtrack } = await import("./sound.mjs");
   writeFileSync(join(out, "timing.pcm"), soundtrack());
   const encoder = spawn(
@@ -67,7 +76,7 @@ try {
       "-pix_fmt",
       "yuv420p",
       "-crf",
-      process.argv.includes("--site") ? "22" : "17",
+      site ? "22" : "17",
       "-preset",
       "medium",
       "-af",
