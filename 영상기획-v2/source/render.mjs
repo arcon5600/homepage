@@ -47,6 +47,8 @@ try {
     }, time);
     writeFileSync(join(out, name), Buffer.from(data.split(",")[1], "base64"));
   };
+  await load(2048);
+  await saveWebp("town.webp", 7.72);
   await load(1600);
   writeFileSync(join(out, "cover.jpg"), await pixels(site ? 8.35 : 9.75));
   if (site) await saveWebp("town-start.webp", 0);
